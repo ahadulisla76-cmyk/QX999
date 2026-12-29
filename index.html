@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QX999 - Chart Analyzer Bot</title>
+  <meta name="theme-color" content="#070d19" />
+  <style>
+    :root {
+      --bg-dark: #060b16;
+      --bg-card: #0d1629;
+      --border: #1d2d4e;
+      --accent-cyan: #00e5ff;
+      --accent-green: #00e676;
+      --accent-red: #ff3d57;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Roboto, 'Noto Sans Bengali', system-ui, sans-serif; }
+    body { background: radial-gradient(circle at top, #0f1e3a 0%, var(--bg-dark) 60%); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+    #lock-screen { position: fixed; inset: 0; z-index: 999; background: radial-gradient(circle at center, #0e1c36 0%, #040812 80%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+    .lock-logo { width: 84px; height: 84px; border-radius: 24px; background: linear-gradient(135deg, #00e5ff, #0066ff); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: #030712; box-shadow: 0 0 32px rgba(0, 229, 255, 0.55); margin-bottom: 14px; }
+    .lock-title { font-size: 28px; font-weight: 900; letter-spacing: 2.5px; margin-bottom: 4px; }
+    .lock-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+    .pin-dots { display: flex; gap: 14px; margin-bottom: 18px; }
+    .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--accent-cyan); transition: all 0.15s ease; }
+    .pin-dot.filled { background: var(--accent-cyan); box-shadow: 0 0 12px var(--accent-cyan); transform: scale(1.12); }
+    #pin-error { color: var(--accent-red); font-size: 13px; min-height: 20px; margin-bottom: 10px; font-weight: 600; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 74px); gap: 14px; justify-content: center; }
+    .key-btn { width: 74px; height: 62px; border-radius: 16px; border: 1px solid #22355c; background: rgba(15, 28, 54, 0.88); color: #fff; font-size: 22px; font-weight: 700; cursor: pointer; }
+    .key-btn.action { font-size: 15px; color: var(--accent-cyan); }
+    #app { width: 100%; max-width: 440px; padding: 14px 14px 110px; display: none; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge { background: linear-gradient(135deg, #00e5ff, #0077ff); color: #020617; font-weight: 900; padding: 6px 12px; border-radius: 10px; font-size: 16px; }
+    .brand-text { font-size: 12px; color: var(--text-muted); }
+    .lock-now-btn { background: #12203b; border: 1px solid var(--border); color: var(--text-main); padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .banner-card { position: relative; width: 100%; height: 150px; border-radius: 18px; overflow: hidden; border: 1.5px solid #2c528f; background: linear-gradient(135deg, #0b1933, #071021); margin-bottom: 14px; display: flex; align-items: flex-end; padding: 14px; }
+    .banner-title { font-size: 18px; font-weight: 900; color: #fff; }
+    .banner-sub { font-size: 11px; color: var(--accent-cyan); font-weight: 600; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .tf-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; }
+    .tf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .tf-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: #0a1222; color: var(--text-muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .tf-btn.active { background: linear-gradient(135deg, #00e5ff, #0077ff); color: #020617; border-color: transparent; }
+    .upload-box { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed #2a4375; border-radius: 14px; padding: 16px; background: #081020; cursor: pointer; text-align: center; }
+    #preview-wrap { position: relative; display: none; margin-top: 12px; border-radius: 12px; overflow: hidden; border: 1px solid #2b4578; }
+    #chart-preview { width: 100%; max-height: 240px; object-fit: contain; display: block; background: #040812; }
+    .scan-line { position: absolute; left: 0; right: 0; height: 3px; background: var(--accent-cyan); top: 0; display: none; animation: scanMove 1.2s linear infinite; }
+    @keyframes scanMove { 0% { top: 0%; } 100% { top: 98%; } }
+    #result-card { display: none; text-align: center; }
+    .signal-badge { font-size: 24px; font-weight: 900; padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+    .signal-up { background: rgba(0, 230, 118, 0.14); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .signal-down { background: rgba(255, 61, 87, 0.14); color: var(--accent-red); border: 1px solid var(--accent-red); }
+    .meter-bar { width: 100%; height: 10px; background: #060b16; border-radius: 99px; overflow: hidden; margin-bottom: 12px; border: 1px solid #1e2f52; }
+    .meter-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+    .result-note { font-size: 13px; color: #cbd5e1; line-height: 1.5; background: #081020; padding: 10px; border-radius: 10px; text-align: left; }
+    .disclaimer { font-size: 11px; color: #fbbf24; background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); border-radius: 10px; padding: 10px; margin-top: 10px; text-align: left; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px 18px; background: linear-gradient(180deg, rgba(6,11,22,0) 0%, #060b16 35%); display: flex; justify-content: center; }
+    #signal-btn { width: 100%; max-width: 412px; padding: 15px; border: none; border-radius: 14px; background: linear-gradient(135deg, #00e5ff, #0066ff); color: #020617; font-size: 17px; font-weight: 900; cursor: pointer; }
+    #signal-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <div id="lock-screen">
+    <div class="lock-logo">QX</div>
+    <div class="lock-title">QX999</div>
+    <div class="lock-subtitle">পাসওয়ার্ড দিন (PIN: 1 2 3 4)</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot-0"></div>
+      <div class="pin-dot" id="dot-1"></div>
+      <div class="pin-dot" id="dot-2"></div>
+      <div class="pin-dot" id="dot-3"></div>
+    </div>
+    <div id="pin-error"></div>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressPin('1')">1</button>
+      <button class="key-btn" onclick="pressPin('2')">2</button>
+      <button class="key-btn" onclick="pressPin('3')">3</button>
+      <button class="key-btn" onclick="pressPin('4')">4</button>
+      <button class="key-btn" onclick="pressPin('5')">5</button>
+      <button class="key-btn" onclick="pressPin('6')">6</button>
+      <button class="key-btn" onclick="pressPin('7')">7</button>
+      <button class="key-btn" onclick="pressPin('8')">8</button>
+      <button class="key-btn" onclick="pressPin('9')">9</button>
+      <button class="key-btn action" onclick="clearPin()">C</button>
+      <button class="key-btn" onclick="pressPin('0')">0</button>
+      <button class="key-btn action" onclick="backspacePin()">⌫</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="header">
+      <div class="brand">
+        <div class="brand-badge">QX999</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;">Chart Analyzer Bot</div>
+          <div class="brand-text">UI Demo • Educational</div>
+        </div>
+      </div>
+      <button class="lock-now-btn" onclick="lockApp()">🔒 Lock</button>
+    </div>
+
+    <div class="banner-card">
+      <div>
+        <div class="banner-title">QX999 Vision Scanner</div>
+        <div class="banner-sub">স্ক্রিনশট প্রিভিউ ও ডেমো অ্যানালাইজার</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tf-label">টাইমফ্রেম নির্বাচন করুন</div>
+      <div class="tf-grid">
+        <button class="tf-btn active" onclick="selectTf(this, '5s')">5s</button>
+        <button class="tf-btn" onclick="selectTf(this, '15s')">15s</button>
+        <button class="tf-btn" onclick="selectTf(this, '1m')">1m</button>
+        <button class="tf-btn" onclick="selectTf(this, '5m')">5m</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="upload-box" for="chart-input">
+        <div style="font-size:28px;">📈</div>
+        <div style="font-size:14px;font-weight:700;color:var(--accent-cyan);">চার্টের স্ক্রিনশট আপলোড করুন</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">PNG, JPG বা WEBP</div>
+      </label>
+      <input type="file" id="chart-input" accept="image/*" onchange="handleChartUpload(event)" />
+      <div id="preview-wrap">
+        <img id="chart-preview" alt="Chart preview" />
+        <div class="scan-line" id="scan-line"></div>
+      </div>
+    </div>
+
+    <div class="card" id="result-card">
+      <div class="signal-badge" id="signal-badge">CALL / UP</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:4px;">
+        <span>ডেমো কনফিডেন্স</span>
+        <span id="confidence-text">0%</span>
+      </div>
+      <div class="meter-bar"><div class="meter-fill" id="meter-fill" style="width:0%"></div></div>
+      <div class="result-note" id="result-note"></div>
+      <div class="disclaimer">সতর্কতা: এটি শুধুমাত্র UI ও ডেমো প্রোটোটাইপ; প্রকৃত ট্রেডিং বা বিনিয়োগের পরামর্শ নয়।</div>
+    </div>
+
+    <div class="bottom-bar">
+      <button id="signal-btn" onclick="analyzeChart()" disabled>ANALYZE CHART</button>
+    </div>
+  </div>
+
+  <script>
+    const CORRECT_PIN = '1234';
+    let pin = '';
+    let selectedTf = '5s';
+    let hasImage = false;
+
+    function renderDots() {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`dot-${i}`).classList.toggle('filled', i < pin.length);
+      }
+    }
+    function pressPin(digit) {
+      if (pin.length >= 4) return;
+      pin += digit;
+      document.getElementById('pin-error').textContent = '';
+      renderDots();
+      if (pin.length === 4) {
+        if (pin === CORRECT_PIN) {
+          document.getElementById('lock-screen').style.display = 'none';
+          document.getElementById('app').style.display = 'block';
+        } else {
+          document.getElementById('pin-error').textContent = 'ভুল PIN। আবার চেষ্টা করুন।';
+          setTimeout(clearPin, 250);
+        }
+      }
+    }
+    function clearPin() { pin = ''; renderDots(); }
+    function backspacePin() { pin = pin.slice(0, -1); renderDots(); }
+    function lockApp() {
+      clearPin();
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('lock-screen').style.display = 'flex';
+    }
+    function selectTf(btn, tf) {
+      selectedTf = tf;
+      document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function handleChartUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('chart-preview').src = reader.result;
+        document.getElementById('preview-wrap').style.display = 'block';
+        document.getElementById('signal-btn').disabled = false;
+        hasImage = true;
+      };
+      reader.readAsDataURL(file);
+    }
+    function analyzeChart() {
+      if (!hasImage) return;
+      const btn = document.getElementById('signal-btn');
+      const scan = document.getElementById('scan-line');
+      btn.disabled = true;
+      scan.style.display = 'block';
+
+      setTimeout(() => {
+        scan.style.display = 'none';
+        btn.disabled = false;
+        const isUp = Math.random() >= 0.5;
+        const conf = Math.floor(55 + Math.random() * 30);
+        const badge = document.getElementById('signal-badge');
+        const fill = document.getElementById('meter-fill');
+        badge.textContent = isUp ? 'UP (DEMO)' : 'DOWN (DEMO)';
+        badge.className = `signal-badge ${isUp ? 'signal-up' : 'signal-down'}`;
+        fill.style.width = `${conf}%`;
+        fill.style.background = isUp ? 'var(--accent-green)' : 'var(--accent-red)';
+        document.getElementById('confidence-text').textContent = `${conf}%`;
+        document.getElementById('result-note').textContent = `টাইমফ্রেম ${selectedTf} অনুযায়ী এটি একটি র‍্যান্ডম UI ডেমো আউটপুট।`;
+        document.getElementById('result-card').style.display = 'block';
+      }, 900);
+    }
+  </script>
